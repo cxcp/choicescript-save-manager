@@ -5,6 +5,8 @@ Adds a multi-slot save/load system to ChoiceScript games with quick saves and po
 ChoiceScript titles normally rely on autosave and do not provide manual save slots.  
 This userscript injects a minimal-overhead, in-browser save manager that allows multiple named saves, quick save rotation, and export/import of save data.
 
+> **Warning (Upgrading from v1.0.0):** Legacy compressed v1 saves are no longer supported directly in v2.0.0. Uncompressed v1 saves continue to work as-is. See the [migration guide in `docs/`](docs/migrate-v1-to-v2.md) to convert older saves.
+
 ---
 
 ## Features
@@ -15,7 +17,8 @@ This userscript injects a minimal-overhead, in-browser save manager that allows 
 - Import / export save backups (JSON)
 - Per-game save isolation
 - Local browser storage (IndexedDB)
-- Optional compression using LZ-String (enabled by default)
+- Native browser gzip compression (`CompressionStream`, enabled by default)
+- Fallback checkpoint support for games without native persistence
 - Minimal-overhead UI overlay
 - Compatible with official and hosted ChoiceScript games
 
@@ -72,14 +75,32 @@ Works with:
 - Hosted ChoiceScript games
 - Self-hosted ChoiceScript builds
 
-Optional matches (disabled by default):
+Optional matches (disabled by default, add them to the script's metadata block to enable):
 
 ```js
-// @match *://cogdemos.ink/play/*
 // @match *://*.itch.zone/*
+// @match *://cogdemos.ink/play/*
 ```
 
-These platforms may already include their own save systems.
+(`itch.zone` covers itch.io embedded games.)
+
+`cogdemos.ink` is off by default because it already provides its own save system, which can conflict with this one. If you add extra matches, add the same lines to the [v1 to v2 converter](docs/migrate-v1-to-v2.md) too, since saves are stored per site.
+
+---
+
+## Changelog
+
+### v2.0.0
+- Replaced external compression dependency with native browser `CompressionStream` / `DecompressionStream` (`gzip`).
+- Added fallback checkpoint support for games without native persistence.
+- Retained compatibility with uncompressed v1 saves; legacy compressed v1 saves require conversion via `docs/`.
+- Improved import validation and partial import handling for mixed backups: corrupted or undecodable saves are skipped at import time instead of failing later on load.
+- Legacy v1 saves are now flagged with a `LEGACY` badge and a link to the migration guide in the manager; long notices stay on screen longer.
+- Checkpoint hook now retries if the game engine finishes loading after the script.
+- Converter (`docs/`): downloads a backup before converting in place, keeps unconvertible entries in converted JSON backups instead of dropping them, and matches `*.choiceofgames.com` by default.
+
+### v1.0.0
+- Initial release with multi-slot saves, quick save rotation, IndexedDB storage, and JSON export/import.
 
 ---
 
@@ -92,9 +113,6 @@ Copyright (c) 2026 cxcp
 ---
 
 ## Acknowledgments
-
-Uses LZ-String (Pieroxy) for optional compression loaded via jsDelivr CDN
-- https://github.com/pieroxy/lz-string
 
 Inspired by earlier community save plugins:
 
