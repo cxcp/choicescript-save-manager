@@ -14,7 +14,7 @@ If you prefer to stay on v1 rather than migrating, disable automatic updates for
 
 1. **Install the temporary converter script:**
 
-   * Click to install [`convert-v1-saves.user.js`](convert-v1-saves.user.js) (or open it in raw view from GitHub and confirm in Tampermonkey / Violentmonkey).
+   * Click to install [`convert-v1-saves.user.js`](https://raw.githubusercontent.com/cxcp/choicescript-save-manager/main/docs/convert-v1-saves.user.js).
 
    * *Custom sites:* Saves are stored per website, so the converter must run on the same sites as the save manager. By default it matches `*.choiceofgames.com`. If you added extra `@match` rules to the main save manager (for example, `itch.zone`, `cogdemos.ink`, or a self-hosted game), add those same `@match` lines to the converter script so it appears there too, and run it once on each site.
 
@@ -34,7 +34,7 @@ If you prefer to stay on v1 rather than migrating, disable automatic updates for
 
 Use this if you have a `.json` backup exported from v1.0.0:
 
-1. Install [`convert-v1-saves.user.js`](convert-v1-saves.user.js) and open any supported ChoiceScript page.
+1. Install [`convert-v1-saves.user.js`](https://raw.githubusercontent.com/cxcp/choicescript-save-manager/main/docs/convert-v1-saves.user.js) and open any supported ChoiceScript page.
 
 2. In the **CS Save v1 → v2 Converter** box, click **Convert backup JSON…**.
 
