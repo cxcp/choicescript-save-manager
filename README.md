@@ -1,136 +1,146 @@
 # ChoiceScript Save Manager
 
-Adds a multi-slot save/load system to ChoiceScript games with quick saves and portable backups.
+A free add-on that adds save slots to Choice of Games, Hosted Games and other ChoiceScript games. These games usually only autosave. With this, you can keep several saves and load any of them later.
 
-ChoiceScript titles normally rely on autosave and do not provide manual save slots.  
-This userscript injects a minimal-overhead, in-browser save manager that allows multiple named saves, quick save rotation, and export/import of save data.
-
-> **Warning (Upgrading from v1.0.0):** Legacy compressed v1 saves are no longer supported directly in v2.0.0. Uncompressed v1 saves continue to work as-is. See the [migration guide in `docs/`](docs/migrate-v1-to-v2.md) to convert older saves.
+> **Coming from version 1.0.0?** If some of your saves now show an orange **LEGACY** label, they need a one-time upgrade. Nothing has been deleted. Follow the [upgrade guide](https://github.com/cxcp/choicescript-save-manager/blob/main/docs/migrate-v1-to-v2.md).
 
 ---
 
-## Features
+## Install
 
-- Multiple manual save slots
-- Quick save rotation
-- Rename and delete saves
-- Import / export save backups (JSON)
-- Per-game save isolation
-- Local browser storage (IndexedDB)
-- Native browser gzip compression (`CompressionStream`, enabled by default)
-- Fallback checkpoint support for games without native persistence
-- Minimal-overhead UI overlay
-- Compatible with official and hosted ChoiceScript games
+**Step 1: Add a userscript manager to your browser.** This is a browser extension that runs add-ons like this one.
 
----
+- **Chrome or Edge:** [Tampermonkey](https://www.tampermonkey.net/) or [Violentmonkey](https://violentmonkey.github.io/)
+- **Firefox:** [Tampermonkey](https://www.tampermonkey.net/), [Violentmonkey](https://violentmonkey.github.io/) or [Greasemonkey](https://www.greasespot.net/)
 
-## Installation
+**Step 2 (Chrome and Edge only): Allow it to run scripts.**
 
-1. Install a userscript manager:
-   - Tampermonkey
-   - Violentmonkey
-   - Greasemonkey
+1. Right-click the Tampermonkey or Violentmonkey icon and choose **Manage extension**.
+2. Switch on **Allow User Scripts**. If you don't see that switch, turn on **Developer mode** on the browser's Extensions page instead.
 
-2. Install the script:
-   - **GreasyFork:** https://greasyfork.org/en/scripts/567296-choicescript-save-manager
-   - **Direct (GitHub):** https://raw.githubusercontent.com/cxcp/choicescript-save-manager/main/choicescript-save-manager.user.js
+**Step 3: Install the Save Manager** from one of these pages, then click **Install**.
+
+- [GreasyFork](https://greasyfork.org/en/scripts/567296-choicescript-save-manager)
+- [Direct from GitHub](https://raw.githubusercontent.com/cxcp/choicescript-save-manager/main/choicescript-save-manager.user.js)
+
+**Step 4: Open your game**, or reload it if it was already open. You should see **Save**, **Quick Save** and **Manager** buttons in the top-right corner.
 
 ---
 
-## Usage
+## Using it
 
-When a ChoiceScript game loads, a floating control panel appears.
+### The buttons on the game screen
 
-Buttons:
+| Button | What it does |
+|---|---|
+| **Save** | Makes a new save. |
+| **Quick Save** | Saves in one click. Keeps your 5 newest quick saves and replaces the oldest. |
+| **Manager** | Opens the list of your saves. |
+| **Load Last** | Loads your newest normal save. Hidden until you turn it on in Settings. |
+| **Quick Load** | Loads your newest quick save. Hidden until you turn it on in Settings. |
 
-- **Save**: create a new named save
-- **Quick Save**: rotate through quick slots
-- **Manager**: open save manager UI
+On the very first page of a game there is nothing to save yet. Make your first choice, then save.
 
-Manager allows:
+### Your list of saves
 
-- load
-- rename
-- delete
-- export
-- import
-- search and sort
+Open **Manager**, then:
 
----
-
-## Data Storage
-
-- Saves are stored locally in your browser (IndexedDB)
-- No network requests or external services
-- Saves are isolated per game
-- Export produces portable JSON backups
+- **Load** a save with its **Load** button.
+- **Delete** a save with its **Delete** button (under more options on mobile).
+- **More options:** the **⋮** button lets you **Rename**, **Clone** (copy) or **Overwrite** (replace with where you are now).
+- **Rename quickly:** double-click the name, or press and hold it on a touch screen.
+- **Search:** type a name, chapter (scene), date, time, `quick` or `legacy`.
+- **Sort:** by newest, oldest, name or scene.
+- **Delete several:** tick them, then press **Delete**.
 
 ---
 
-## Compatibility
+## Keep a backup
 
-Works with:
+Your saves live **only in this browser, on this device**. They are never sent anywhere. That also means you can lose them if you:
 
-- Choice of Games titles
-- Hosted ChoiceScript games
-- Self-hosted ChoiceScript builds
+- clear your browsing data or "cookies and site data",
+- use a private or incognito window,
+- reinstall your browser or switch to a new device.
 
-Optional matches (disabled by default, add them to the script's metadata block to enable):
+**To make a backup:** open **Manager**, press **Export**, then **All**. A file is downloaded. Keep it somewhere safe. Each game is backed up separately.
+
+**To restore a backup, or move saves to another device:** open the same game, open **Manager**, press **Import** and choose the file.
+
+---
+
+## Settings
+
+Open **Manager**, then **Settings**.
+
+- **Buttons:** choose which buttons appear on the game screen, and which corner they sit in.
+- **Shortcuts:** turn on `Alt+S` (Save) and `Alt+X` (Quick Save).
+- **Date format:** choose how dates are shown.
+- **Compression…:** saves are compressed to take up less space. You can turn this off for new saves, or compress and decompress your saves or a backup file. Most people never need this.
+- **Games Storage…:** see how much space each game on this website uses, and export or delete its saves.
+- **Delete All Data…:** removes every save and setting for this website. **This cannot be undone**, so it asks you to type `delete all data` first.
+
+---
+
+## If something isn't working
+
+- **No buttons on the game screen:** check that both the userscript manager and this script are switched on, check Step 2 above, then reload the page.
+- **My saves are gone:** saves are kept separately for each website. Make sure you're on the same site, browser and device as before.
+- **A save says LEGACY:** see the [upgrade guide](https://github.com/cxcp/choicescript-save-manager/blob/main/docs/migrate-v1-to-v2.md).
+- **Still stuck?** [Report a problem](https://github.com/cxcp/choicescript-save-manager/issues) and include your browser and the game's web address.
+
+---
+
+## Where it works
+
+It works on `choiceofgames.com` out of the box.
+
+Other sites need one extra line in the script. In your userscript manager, edit the script and add the line you need under the other `@match` lines:
 
 ```js
-// @match *://*.itch.zone/*
-// @match *://cogdemos.ink/play/*
+// @match        *://*.itch.zone/*       (games embedded on itch.io)
+// @match        *://cogdemos.ink/play/* (WIPs and demos on cogdemos.ink)
 ```
 
-(`itch.zone` covers itch.io embedded games.)
-
-`cogdemos.ink` is off by default because it already provides its own save system, which can conflict with this one. If you add extra matches, add the same lines to the [v1 to v2 converter](docs/migrate-v1-to-v2.md) too, since saves are stored per site.
+Copy only the part before the bracket. A script update may remove lines you added by hand; many userscript managers also have a setting for extra sites that survives updates.
 
 ---
 
-## Changelog
+## What's new
 
-### v2.0.0
-- Replaced external compression dependency with native browser `CompressionStream` / `DecompressionStream` (`gzip`).
-- Added fallback checkpoint support for games without native persistence.
-- Retained compatibility with uncompressed v1 saves; legacy compressed v1 saves require conversion via `docs/`.
-- Improved import validation and partial import handling for mixed backups: corrupted or undecodable saves are skipped at import time instead of failing later on load.
-- Legacy v1 saves are now flagged with a `LEGACY` badge and a link to the migration guide in the manager; long notices stay on screen longer.
-- Checkpoint hook now retries if the game engine finishes loading after the script.
-- Converter (`docs/`): downloads a backup before converting in place, keeps unconvertible entries in converted JSON backups instead of dropping them, and matches `*.choiceofgames.com` by default.
+### 2.1.0
 
-### v1.0.0
-- Initial release with multi-slot saves, quick save rotation, IndexedDB storage, and JSON export/import.
+**New**
+- Overwrite, clone and rename saves in-line.
+- Search by name, scene, date, time or label, and sort by scene.
+- Adjustments to the desktop layout; rework of the Settings menu.
+- A layout made for phones.
+- Optional **Load Last** and **Quick Load** buttons and keyboard shortcuts.
+- **Games Storage…**, **Delete All Data…** and a date format setting.
+- Compression tools in **Settings**.
+- A warning before importing saves from a different game.
 
----
+**Faster**
+- The save list opens and searches more quickly, especially with many saves.
 
-## License
+**Fixed**
+- Hidden leftover copies of saves from earlier versions are cleaned up automatically.
+- Importing another game's backup no longer moves its saves.
+- Quick Save no longer removes more saves than it should.
+- Loading a damaged save no longer wipes your current progress.
+- Key presses no longer reach the game while the Manager is open.
 
-MIT License
+### 2.0.0
+- Uses the browser's built-in compression. Compressed version 1 saves need a one-time [upgrade](https://github.com/cxcp/choicescript-save-manager/blob/main/docs/migrate-v1-to-v2.md).
+- Damaged entries are skipped during import.
 
-Copyright (c) 2026 cxcp
-
----
-
-## Acknowledgments
-
-Inspired by earlier community save plugins:
-
-ChoiceScriptSavePlugin (CJW / ChoiceScriptIDE)
-
-- https://github.com/ChoicescriptIDE/ChoiceScriptSavePlugin
-- https://forum.choiceofgames.com/t/choicescript-saving-plugin-update-sept-2019/983
-
-ChoiceScriptSavePluginInjector (AbrahamAriel)
-
-- https://gist.githubusercontent.com/AbrahamAriel/7a8d7cea1d8cbcd82700d67a09942a47/
-- https://www.reddit.com/r/choiceofgames/comments/ovo3eh/choicescriptsaveplugininjector_add_save_system_to/
-
-This project is an independent implementation using IndexedDB and modern userscript architecture.
+### 1.0.0
+- First release.
 
 ---
 
-## Repository
+## License and credits
 
-Source and issues:
-https://github.com/cxcp/choicescript-save-manager
+MIT License. Copyright (c) 2026 cxcp.
+
+Inspired by [ChoiceScriptSavePlugin](https://github.com/ChoicescriptIDE/ChoiceScriptSavePlugin) by CJW / ChoiceScriptIDE ([forum thread](https://forum.choiceofgames.com/t/choicescript-saving-plugin-update-sept-2019/983)) and [ChoiceScriptSavePluginInjector](https://gist.githubusercontent.com/AbrahamAriel/7a8d7cea1d8cbcd82700d67a09942a47/) by AbrahamAriel ([Reddit post](https://www.reddit.com/r/choiceofgames/comments/ovo3eh/choicescriptsaveplugininjector_add_save_system_to/)). This project is an independent implementation.

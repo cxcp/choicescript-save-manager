@@ -1,61 +1,65 @@
-# Upgrading Saves from v1.0.0 to v2.0.0
+# Upgrading your saves from version 1
 
-Starting in **v2.0.0**, ChoiceScript Save Manager uses your browser's built-in compression instead of an external library.
+**Your old saves have not been deleted.** Some just need converting once before the new Save Manager can open them.
 
-* **Uncompressed v1 saves** continue to work automatically—no action needed.
+## Do I need to do this?
 
-* **Compressed v1 saves** need a quick one-time conversion before v2.0.0 can load or import them.
+Open your game, then open **Manager**.
 
-Your existing saves are **not** deleted when you update.
+- **Some saves show an orange LEGACY label:** yes. Follow **Option A**.
+- **No LEGACY labels:** no. You're done.
+- **You have a backup file from version 1** and importing it says saves were skipped: follow **Option B**.
 
-If you prefer to stay on v1 rather than migrating, disable automatic updates for the script in your userscript manager (Tampermonkey, Violentmonkey, or Greasemonkey) so it does not pull v2.0.0, and reinstall from the pinned [v1.0.0 tag](https://raw.githubusercontent.com/cxcp/choicescript-save-manager/v1.0.0/choicescript-save-manager.user.js) if you already updated. Note that v1.0.0 will not receive future fixes or compatibility updates, and saves created or converted in v2 cannot be loaded back into v1.
+You'll use a small helper add-on called the **converter** (version 1.1.0). You only need it once.
 
-## Option 1: Convert your saves directly in your browser (Recommended)
+---
 
-1. **Install the temporary converter script:**
+## Option A: Upgrade the saves in your browser
 
-   * Click to install [`convert-v1-saves.user.js`](https://raw.githubusercontent.com/cxcp/choicescript-save-manager/main/docs/convert-v1-saves.user.js).
+1. **Install the converter:** open [this link](https://raw.githubusercontent.com/cxcp/choicescript-save-manager/main/docs/convert-v1-saves.user.js) and click **Install**.
+2. **Open or reload your game.** A box titled **Save converter (v1 → v2)** appears in the bottom-left corner.
+3. Click **Upgrade saves in this browser**, then **OK**.
+4. A backup file downloads first. Its name starts with `cs-saves-backup-before-v2`. **Keep it** until you've checked your saves.
+5. Wait until the box says **Done**.
+6. **Reload the page**, open **Manager** and try loading one of your saves.
+7. **Turn off or remove the converter** in your userscript manager.
 
-   * *Custom sites:* Saves are stored per website, so the converter must run on the same sites as the save manager. By default it matches `*.choiceofgames.com`. If you added extra `@match` rules to the main save manager (for example, `itch.zone`, `cogdemos.ink`, or a self-hosted game), add those same `@match` lines to the converter script so it appears there too, and run it once on each site.
+One run converts the saves of every game on that website. If you play on more than one website, repeat steps 2 to 5 on each one before step 7.
 
-2. **Open any ChoiceScript game** on a site where you used the save manager (for example, a game on `choiceofgames.com`).
+---
 
-3. Look for the small **CS Save v1 → v2 Converter** box in the **bottom-left** corner of the screen.
+## Option B: Upgrade a backup file
 
-4. Click **Upgrade saves**, read the short confirmation prompt, and confirm.
+1. **Install the converter** (step 1 above) and open or reload any game on `choiceofgames.com`.
+2. In the converter box, click **Upgrade a backup file…** and choose your old `.json` file.
+3. A new file ending in **`-v2.json`** downloads. Your original file isn't changed.
+4. Open the game the saves belong to, open **Manager**, click **Import** and choose the new file.
+5. **Turn off or remove the converter.**
 
-   * A JSON backup of all saves stored on that site is downloaded automatically before anything is changed. Keep it until you have checked your converted saves.
+If a save with the same name and time is already in the list, importing updates it instead of adding a second copy.
 
-5. Wait until the status text says **`Done:`**.
+---
 
-6. **Disable or uninstall** the converter script in your userscript manager—you no longer need it.
+## If something goes wrong
 
-## Option 2: Convert an exported JSON backup file
+- **The converter box doesn't appear:** check that the converter is switched on in your userscript manager, then reload the game. In Chrome or Edge, also check that **Allow User Scripts** is on (see the [install steps](https://github.com/cxcp/choicescript-save-manager#install-about-2-minutes)).
+- **It says "No v1 saves found":** there is nothing to convert on this website. Check you're on the same website, browser and device where you made the saves.
+- **It says some saves failed:** those saves are left as they were. Keep your backup files and [report the problem](https://github.com/cxcp/choicescript-save-manager/issues).
+- **You play on a site other than `choiceofgames.com`:** if you added an extra `@match` line to the Save Manager, add the same line to the converter.
 
-Use this if you have a `.json` backup exported from v1.0.0:
+---
 
-1. Install [`convert-v1-saves.user.js`](https://raw.githubusercontent.com/cxcp/choicescript-save-manager/main/docs/convert-v1-saves.user.js) and open any supported ChoiceScript page.
+## I'd rather stay on version 1
 
-2. In the **CS Save v1 → v2 Converter** box, click **Convert backup JSON…**.
+1. In your userscript manager, **turn off automatic updates** for the Save Manager.
+2. If it has already updated, reinstall [version 1.0.0](https://raw.githubusercontent.com/cxcp/choicescript-save-manager/v1.0.0/choicescript-save-manager.user.js).
 
-3. Select your v1 `.json` backup file.
+Version 1.0.0 gets no more fixes, so its bugs will stay as-is, including one where loading a save leaves leftover data behind that isn't cleared out. It also cannot open saves made or converted in version 2.
 
-4. A new file ending in **`-v2.json`** will download automatically.
+---
 
-   * If the status text reports entries that could not be converted, they are kept unchanged in the new file (v2 will skip them on import). Keep your original backup in that case and check the browser console for details.
+## Technical details
 
-5. Open the **v2.0.0 Save Manager**, click **Import**, and select the new `-v2.json` file.
-
-   * *Note:* Re-importing a converted backup is safe—saves with matching IDs update in place instead of creating duplicates.
-
-6. **Disable or uninstall** the converter script when finished.
-
-## Technical Details
-
-* **Why conversion is needed:** v1.0.0 used `LZ-String` (`enc: "lz"`, `meta.fmt: 1`) loaded from an external CDN to compress save payloads. v2.0.0 removes that dependency in favor of the browser-native `CompressionStream` / `DecompressionStream` API (`enc: "gzip"`, `meta.fmt: 2`), falling back to `enc: "plain"` when unavailable.
-
-* **What the converter changes:** It reads records from the `CS_SaveMgr` IndexedDB database (or an exported JSON array), leaves existing `fmt: 2` records untouched, decodes `enc: "lz"` payloads using `LZ-String`, re-encodes them as `gzip` (or `plain`), and bumps `meta.fmt` to `2` while preserving `id`, `game`, and `meta`.
-
-* **One-way format change:** v1.0.0 scripts cannot read `fmt: 2` / `gzip` saves. Keep an exported v1 JSON backup if you ever plan to roll back.
-
-* **Why a separate userscript:** IndexedDB storage is isolated per website origin, so an external static converter page cannot directly read or update saves stored on `choiceofgames.com` (or any other game site). Running a temporary converter userscript gives same-origin access without keeping `LZ-String` inside the main script.
+- Version 1.0.0 compressed saves with `LZ-String` (`enc: "lz"`, `meta.fmt: 1`). Version 2 uses the browser's `CompressionStream` (`enc: "gzip"`, `meta.fmt: 2`).
+- The converter turns `lz` saves into `gzip` (or plain where the browser lacks gzip). Uncompressed saves stay uncompressed. Version 2 saves are left untouched.
+- It has to run as a userscript because browser storage is private to each website, so an outside web page cannot reach your saves.

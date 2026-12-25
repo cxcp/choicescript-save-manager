@@ -1,12 +1,13 @@
 // ==UserScript==
 // @name         ChoiceScript Save Manager: v1 to v2 Saves Converter
 // @namespace    https://github.com/cxcp/choicescript-save-manager
-// @version      1.0.0
+// @version      1.1.0
 // @description  One-shot helper to convert legacy LZ-String (fmt: 1) saves to native gzip/plain (fmt: 2) in IndexedDB or JSON backups. Disable/uninstall after use.
 // @author       cxcp
 // @license      MIT
 //
 // @match        *://*.choiceofgames.com/*
+// @exclude      *://forum.choiceofgames.com/*
 // @exclude      *://*.choiceofgames.com/category/*
 // @exclude      *://*.choiceofgames.com/profile/*
 // @exclude      *://*.choiceofgames.com/blog/*
@@ -16,9 +17,10 @@
 // @exclude      *://*.choiceofgames.com/privacy-policy/*
 // @exclude      *://*.choiceofgames.com/looking-for-writers/*
 // @exclude      *://*.choiceofgames.com/make-your-own-games/*
+// @exclude      *://*.choiceofgames.com/our-games/*
 //
 // @grant        none
-// @require      https://cdn.jsdelivr.net/npm/lz-string@1.5.0/libs/lz-string.min.js
+// @require      https://cdn.jsdelivr.net/npm/lz-string@1.5.0/libs/lz-string.min.js#sha256=95f4d1cbf099f57161b664bc048426ec3df92637801a4c79116e83315aa787e7
 // @run-at       document-idle
 // ==/UserScript==
 
@@ -41,8 +43,7 @@
   const STATE_GZIP = "gzip";
   const STATE_LZ = "lz";
   const HAS_LZ = typeof LZString !== "undefined";
-  const HAS_GZIP =
-    typeof CompressionStream !== "undefined" && typeof DecompressionStream !== "undefined";
+  const HAS_GZIP = typeof CompressionStream !== "undefined";
 
   const bytesToBase64 = (bytes) => {
     let bin = "";
@@ -73,9 +74,9 @@
     throw new Error(`Unsupported source encoding: ${r.enc}`);
   };
 
-  const encodeV2 = async (stateObj) => {
+  const encodeV2 = async (stateObj, compress) => {
     const json = JSON.stringify(stateObj);
-    if (HAS_GZIP) {
+    if (compress && HAS_GZIP) {
       return { state: await compressGzip(json), enc: STATE_GZIP };
     }
     return { state: json, enc: STATE_PLAIN };
@@ -90,7 +91,7 @@
       return { record, changed: false };
     }
     const decoded = decodeLegacyOrPlain(record);
-    const encoded = await encodeV2(decoded);
+    const encoded = await encodeV2(decoded, record.enc === STATE_LZ);
     const updated = {
       ...record,
       meta: {
@@ -105,7 +106,7 @@
 
   const openDB = () =>
     new Promise((res, rej) => {
-      const req = indexedDB.open(DB_NAME, 1);
+      const req = indexedDB.open(DB_NAME);
       req.onupgradeneeded = (e) => {
         const db = e.target.result;
         if (!db.objectStoreNames.contains(STORE)) {
@@ -114,7 +115,12 @@
           s.createIndex("ts", "meta.ts");
         }
       };
-      req.onsuccess = (e) => res(e.target.result);
+      req.onsuccess = (e) => {
+        const db = e.target.result;
+        // Don't block the Save Manager's "Delete All Data".
+        db.onversionchange = () => db.close();
+        res(db);
+      };
       req.onerror = () => rej(req.error || new Error("Failed to open IndexedDB."));
     });
 
@@ -127,9 +133,10 @@
 
   const putSave = (db, record) =>
     new Promise((res, rej) => {
-      const req = db.transaction(STORE, "readwrite").objectStore(STORE).put(record);
-      req.onsuccess = () => res();
-      req.onerror = () => rej(req.error || new Error("Failed to write converted save."));
+      const tx = db.transaction(STORE, "readwrite");
+      tx.oncomplete = () => res();
+      tx.onabort = () => rej(tx.error || new Error("Failed to write converted save."));
+      tx.objectStore(STORE).put(record);
     });
 
   const downloadJson = (data, filename) => {
@@ -147,6 +154,14 @@
 
   const convertAllInPlace = async (setStatus) => {
     const db = await openDB();
+    try {
+      await upgrade(db, setStatus);
+    } finally {
+      db.close();
+    }
+  };
+
+  const upgrade = async (db, setStatus) => {
     const all = await getAllSaves(db);
     const targets = all.filter((r) => isLegacyRecord(r) || r?.meta?.fmt !== TARGET_FMT);
 
@@ -176,7 +191,7 @@
     }
 
     setStatus(
-      `Done: ${converted} converted to v2 (${HAS_GZIP ? "gzip" : "plain"})` +
+      `Done: ${converted} converted to v2` +
         (failed ? `, ${failed} failed (check console).` : ". Disable this script when finished.")
     );
   };
@@ -184,18 +199,16 @@
   const convertJsonFile = async (file, setStatus) => {
     const parsed = JSON.parse(await file.text());
     if (!Array.isArray(parsed)) throw new Error("JSON backup must be an array of saves.");
+    if (!parsed.length) throw new Error("The backup file contains no saves.");
 
     const out = [];
     let converted = 0;
-    let skipped = 0;
     let failed = 0;
-
     for (const r of parsed) {
       try {
         const { record, changed } = await convertRecord(r);
         out.push(record);
         if (changed) converted++;
-        else skipped++;
       } catch (err) {
         // Keep the original entry so nothing is silently dropped from the output file.
         failed++;
@@ -203,48 +216,53 @@
         console.error("[CS Converter] Failed to convert JSON entry:", r?.id, err);
       }
     }
-
-    if (!out.length) throw new Error("The backup file contains no saves.");
-    if (failed && failed === parsed.length)
+    if (failed === parsed.length) {
       throw new Error("No saves could be converted (check console). Original file untouched.");
+    }
 
-    const base = file.name.replace(/\.json$/i, "");
-    downloadJson(out, `${base}-v2.json`);
+    downloadJson(out, `${file.name.replace(/\.json$/i, "")}-v2.json`);
     setStatus(
-      `Exported ${out.length} save(s) (${converted} converted, ${skipped} already v2` +
-        (failed
-          ? `, ${failed} could not be converted and were kept unchanged; keep your original file`
-          : "") +
-        ")."
+      `Downloaded ${out.length} save(s), ${converted} converted.` +
+        (failed ? ` ${failed} failed and were kept unchanged, so keep your original file.` : "")
     );
   };
+
+  // One job at a time.
+  const setBusy = (root, busy) =>
+    root.querySelectorAll("button:not(.cs-conv-close)").forEach((b) => (b.disabled = busy));
 
   const injectUI = () => {
     if (document.getElementById("cs-conv-root")) return;
 
     const style = document.createElement("style");
+    // Explicit values throughout, so the game's own button styles can't distort the panel.
     style.textContent = `
-      #cs-conv-root{position:fixed;bottom:14px;left:14px;z-index:100002;font:13px/1.35 system-ui,sans-serif;background:#fff;color:#000;border:1px solid #444;border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;max-width:260px;box-shadow:0 4px 14px rgba(0,0,0,.35)}
-      #cs-conv-root .cs-conv-head{display:flex;justify-content:space-between;align-items:center;font-weight:600;gap:8px}
-      #cs-conv-root .cs-conv-btns{display:flex;gap:6px;flex-wrap:wrap}
-      #cs-conv-root button{cursor:pointer;font-size:12px;padding:4px 8px}
-      #cs-conv-root .cs-conv-close{background:transparent;border:none;color:#aaa;font-size:16px;padding:0 2px}
-      #cs-conv-status{font-size:12px;opacity:.85;word-break:break-word}
+      #cs-conv-root{position:fixed;left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:100002;box-sizing:border-box;width:280px;max-width:calc(100vw - 24px);display:flex;flex-direction:column;gap:8px;padding:12px;font:13px/1.4 system-ui,sans-serif;text-align:left;background:#fff;color:#111;border:1px solid #8886;border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.3)}
+      #cs-conv-root .cs-conv-head{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:700;font-size:14px}
+      #cs-conv-root p{margin:0;padding:0;font:inherit;color:#555}
+      #cs-conv-root button{box-sizing:border-box;width:100%;min-height:36px;margin:0;padding:6px 10px;cursor:pointer;font:600 13px/1.2 system-ui,sans-serif;background:#f3f4f6;color:#111;border:1px solid #c9ccd1;border-radius:6px}
+      #cs-conv-root button:disabled{opacity:.5;cursor:wait}
+      #cs-conv-root button:focus-visible{outline:2px solid #1f6feb;outline-offset:2px}
+      #cs-conv-root #cs-conv-db{background:#1f6feb;border-color:#1f6feb;color:#fff}
+      #cs-conv-root .cs-conv-close{width:28px;min-height:28px;padding:0;background:transparent;border:none;color:#555;font-size:18px}
+      #cs-conv-status{font-size:12px;word-break:break-word}
+      #cs-conv-status:empty{display:none}
     `;
     document.head.appendChild(style);
 
     const root = document.createElement("div");
     root.id = "cs-conv-root";
+    root.setAttribute("role", "dialog");
+    root.setAttribute("aria-label", "Save converter");
     root.innerHTML = `
       <div class="cs-conv-head">
-        <span>CS Save v1 to v2 Converter</span>
-        <button class="cs-conv-close" title="Hide">&times;</button>
+        <span>Save converter (v1 → v2)</span>
+        <button type="button" class="cs-conv-close" title="Hide" aria-label="Hide">&times;</button>
       </div>
-      <div class="cs-conv-btns">
-        <button id="cs-conv-db">Upgrade saves</button>
-        <button id="cs-conv-json">Convert backup JSON…</button>
-      </div>
-      <div id="cs-conv-status">Ready (${HAS_GZIP ? "gzip" : "plain"} target).</div>
+      <p>Upgrades old saves. Disable this script when you’re done.</p>
+      <button type="button" id="cs-conv-db">Upgrade saves in this browser</button>
+      <button type="button" id="cs-conv-json">Upgrade a backup file…</button>
+      <p id="cs-conv-status" role="status"></p>
     `;
     document.documentElement.appendChild(root);
 
@@ -266,30 +284,27 @@
         )
       )
         return;
-      setStatus("Converting IndexedDB…");
+      await run("Converting saves…", () => convertAllInPlace(setStatus));
+    });
+
+    const run = async (busyLabel, job) => {
+      setStatus(busyLabel);
+      setBusy(root, true);
       try {
-        await convertAllInPlace(setStatus);
+        await job();
       } catch (err) {
         setStatus(`Error: ${err.message}`);
         console.error(err);
+      } finally {
+        setBusy(root, false);
       }
-    });
+    };
 
     root.querySelector("#cs-conv-json").addEventListener("click", () => {
-      const inp = Object.assign(document.createElement("input"), {
-        type: "file",
-        accept: ".json",
-      });
-      inp.onchange = async (ev) => {
-        const file = ev.target.files?.[0];
-        if (!file) return;
-        setStatus("Converting JSON…");
-        try {
-          await convertJsonFile(file, setStatus);
-        } catch (err) {
-          setStatus(`Error: ${err.message}`);
-          console.error(err);
-        }
+      const inp = Object.assign(document.createElement("input"), { type: "file", accept: ".json" });
+      inp.onchange = () => {
+        const file = inp.files?.[0];
+        if (file) run("Converting file…", () => convertJsonFile(file, setStatus));
       };
       inp.click();
     });
